@@ -7,9 +7,10 @@ Repo này là **nguồn duy nhất** của config; mỗi repo dự án chỉ ch�
 baseline/
   .gitleaks.toml                 rules + allowlist
   .pre-commit-config.yaml        hook local: gitleaks (staged) + private-key + large-file + merge-conflict
-  workflows/secret-scan.yml      GitHub Actions job — lớp có thẩm quyền
+  workflows/secret-scan.yml      GitHub Actions: gitleaks trên commit mới + guard .env.example chỉ chứa placeholder
   gitignore.base                 mẫu .gitignore cho repo mới
 bin/inga-devkit                  tools | apply | check | scan
+                                 apply còn SINH .github/dependabot.yml theo manifest có trong repo (uv / npm / github-actions)
 ```
 
 ## Cài đặt (1 lần / máy)
@@ -36,7 +37,7 @@ Yêu cầu: `git`, `curl`, và một trong `uv` / `pipx` / `brew` (để cài pr
 |---|---|---|---|
 | `inga-devkit scan` (gitleaks full-history) | **1 lần** khi bật baseline hoặc thêm repo mới | toàn bộ history | dọn nợ quá khứ |
 | pre-commit hook | mỗi `git commit` | chỉ staged diff, <1s | chống lỡ tay |
-| CI `Secret Scan` | mỗi push / PR | chỉ commit mới trong push | **lớp có thẩm quyền** — chạy kể cả khi dev bỏ hook |
+| CI `Secret Scan` | mỗi push / PR | chỉ commit mới trong push + `.env.example` guard | **lớp có thẩm quyền** — chạy kể cả khi dev bỏ hook |
 
 Hook local không thấy secret đã lọt ở commit trước (`--no-verify`) — CI bắt. Hook local **chỉ** chạy gitleaks + detect-private-key + large-file (>2 MB) + merge-conflict. Test/lint chạy ở CI, không ở hook.
 
@@ -49,7 +50,7 @@ Bỏ qua hook (`SKIP=check-added-large-files git commit …`) chỉ được ph�
 git clone git@github.com:<org>/<repo>.git && inga-devkit apply <repo>
 ```
 
-`apply` là idempotent: ghi/cập nhật 3 file baseline, `pre-commit install`, tạo `.env` từ `.env.example` nếu chưa có. Repo đã có baseline → chỉ cài hook.
+`apply` là idempotent: ghi/cập nhật 3 file baseline + sinh `.github/dependabot.yml` (weekly, gộp minor+patch, tối đa 5 PR), `pre-commit install`, tạo `.env` từ `.env.example` nếu chưa có. Thêm `package.json`/`pyproject.toml` mới (kể cả thư mục con cấp 1) → chạy lại `apply`. Repo đã có baseline → chỉ cài hook.
 
 Checklist:
 - [ ] `inga-devkit apply` in `hook <repo>` cho mọi repo mình làm.
@@ -77,7 +78,7 @@ Checklist:
 
 - Mỗi provider key tạo **riêng theo môi trường**, đặt tên trên console provider: `inga-{service}-{dev|prod}`. Lộ key dev không ảnh hưởng prod; đốt quota dev không ảnh hưởng khách.
 - DB dev (local hoặc project riêng) tách hẳn DB prod. **`.env` dev không bao giờ chứa URL/key của DB prod.**
-- Thêm biến mới → thêm vào `.env.example` **cùng commit** với code dùng nó, kèm comment tier (`# prod: server env`, `# dev-only`).
+- Thêm biến mới → thêm vào `.env.example` **cùng commit** với code dùng nó, kèm comment tier (`# prod: server env`, `# dev-only`). Biến tên có `KEY|SECRET|TOKEN|PASSWORD` phải để rỗng hoặc placeholder (`change-me-*`, `your-*`, `dev-*`…) — CI fail nếu không.
 
 ## 6. Runbook C — Nghi ngờ lộ key
 
