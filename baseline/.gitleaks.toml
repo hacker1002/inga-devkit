@@ -7,6 +7,7 @@ useDefault = true
 
 [allowlist]
 description = "Non-secret fixtures and lockfiles"
+regexTarget = "match"   # regexes below run against the full match, not just the captured secret
 paths = [
   # Live test scripts + fixtures: demo X-API-Key, throwaway passwords, local-Supabase HS256 JWTs (iss 127.0.0.1)
   '''test-scripts/.*''',
@@ -26,7 +27,7 @@ regexes = [
   # Local dev X-API-Key used in README/CLAUDE.md curl examples (API_KEYS default in .env.example)
   '''demo-key-[0-9]+''',
   # Python kwarg assigned from an attribute (e.g. `allow_at=principal.kind`) — identifier, not a literal
-  '''=[a-z_]+\.[a-z_]+[,)]''',
+  '''=[a-z_]+\.[a-z_]+''',
   # Source code that mentions PEM markers when parsing keys (not an actual key)
   '''BEGIN PRIVATE\sKEY-----/''',
 ]
