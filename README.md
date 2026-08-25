@@ -15,8 +15,8 @@ bin/inga-devkit                  tools | apply | check | scan
 ## Cài đặt (1 lần / máy)
 
 ```bash
-git clone git@github.com:hacker1002/inga-devkit.git ~/inga-devkit
-ln -sf ~/inga-devkit/bin/inga-devkit ~/.local/bin/inga-devkit   # đảm bảo ~/.local/bin trong PATH
+git clone git@github.com:hacker1002/inga-devkit.git        # clone cạnh các repo dự án (trong workspace) hoặc bất kỳ đâu
+ln -sf "$PWD/inga-devkit/bin/inga-devkit" ~/.local/bin/inga-devkit   # đảm bảo ~/.local/bin trong PATH
 inga-devkit tools        # cài gitleaks + pre-commit (uv / pipx / brew — không cần sudo)
 ```
 
@@ -89,7 +89,7 @@ Checklist:
 
 ## 7. Bảo trì baseline
 
-- Sửa config **chỉ** trong `baseline/` của repo này → commit → mọi người `git -C ~/inga-devkit pull` → `inga-devkit apply <repo>` → commit `chore: sync security baseline` trong repo dự án.
+- Sửa config **chỉ** trong `baseline/` của repo này → commit → mọi người `git pull` trong clone inga-devkit → `inga-devkit apply <repo>` → commit `chore: sync security baseline` trong repo dự án.
 - `inga-devkit check <repo>...` báo repo drift (exit 1) — dùng trước khi release.
 - Mỗi quý: bump `rev` pre-commit-hooks trong `baseline/.pre-commit-config.yaml` và `GITLEAKS_VERSION` trong `bin/inga-devkit` (Dependabot không cover pre-commit rev).
 - Allowlist gitleaks: thêm path/regex mới phải kèm lý do trong comment; không allowlist theo rule id.
