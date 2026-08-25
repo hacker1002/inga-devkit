@@ -50,7 +50,7 @@ Bỏ qua hook (`SKIP=check-added-large-files git commit …`) chỉ được ph�
 git clone git@github.com:<org>/<repo>.git && inga-devkit apply <repo>
 ```
 
-`apply` là idempotent: ghi/cập nhật 3 file baseline + sinh `.github/dependabot.yml` (weekly, gộp minor+patch, tối đa 5 PR), `pre-commit install`, tạo `.env` từ `.env.example` nếu chưa có. Thêm `package.json`/`pyproject.toml` mới (kể cả thư mục con cấp 1) → chạy lại `apply`. Repo đã có baseline → chỉ cài hook.
+`apply` là idempotent: ghi/cập nhật 3 file baseline + sinh `.github/dependabot.yml` (**chỉ security updates**, gộp 1 PR; version updates tắt), `pre-commit install`, tạo `.env` từ `.env.example` nếu chưa có. Thêm `package.json`/`pyproject.toml` mới (kể cả thư mục con cấp 1) → chạy lại `apply`. Repo đã có baseline → chỉ cài hook.
 
 Checklist:
 - [ ] `inga-devkit apply` in `hook <repo>` cho mọi repo mình làm.
@@ -64,7 +64,7 @@ Checklist:
 2. Commit đầu tiên — **trước** khi có code: `.gitignore` (bắt đầu từ `baseline/gitignore.base`), `.env.example`, `README.md`.
 3. `inga-devkit apply <repo>` → commit `.gitleaks.toml`, `.pre-commit-config.yaml`, `.github/workflows/secret-scan.yml`.
 4. `inga-devkit scan <repo>` → phải sạch.
-5. GitHub UI (org owner): ruleset `main` — require PR, require status check `Secret Scan` (+ `ci` nếu có), block force-push; bật Dependabot alerts + security updates.
+5. GitHub UI (org owner): ruleset `main` — require PR, require status check `Secret Scan` (+ `ci` nếu có), block force-push. **Bật Dependabot alerts + security updates** (Settings → Code security) — `dependabot.yml` chỉ gộp PR, không tự bật cảnh báo.
 6. Thêm CI test/build (`ci.yml`) theo mẫu repo cùng stack (Python: `uv sync --frozen` + `pytest`; Node: `npm ci` + typecheck + lint + test + build).
 7. Nếu deploy: secret prod đặt trên server (file env ngoài git), script deploy cảnh báo biến có trong `.env.example` nhưng thiếu trên server.
 
@@ -99,7 +99,7 @@ Checklist:
 ## 8. Việc làm tay trên GitHub (org owner)
 
 - [ ] Ruleset `main` cho mọi repo: require PR + status check `Secret Scan` + block force-push.
-- [ ] Dependabot alerts + security updates bật ở org level.
+- [ ] **Dependabot alerts + Dependabot security updates** bật ở org level (Settings → Code security → enable for all repos). Đây là phần quan trọng; `dependabot.yml` chỉ gộp các PR bảo mật thành 1 và tắt version updates.
 - [ ] Xác nhận visibility mọi repo = private.
 - [ ] GitHub secret scanning + push protection — bật nếu plan có.
 
