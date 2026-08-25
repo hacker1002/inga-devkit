@@ -64,13 +64,17 @@ _gen_dependabot() {
   echo "updates:"
   [[ -d "$dir/.github/workflows" ]] && _dep_entry github-actions "/"
   [[ -f "$dir/pyproject.toml" ]] && _dep_entry uv "/"
-  [[ -f "$dir/package.json" ]] && _dep_entry npm "/"
-  for d in "$dir"/*/; do   # one level of sub-packages (e.g. editor/video-worker)
-    [[ -f "$d/package.json" && "$(basename "$d")" != node_modules ]] && _dep_entry npm "/$(basename "$d")"
+  _has_npm_deps "$dir/package.json" && _dep_entry npm "/"
+  for d in "$dir"/*/; do   # one level of sub-packages
+    [[ "$(basename "$d")" == node_modules ]] && continue
+    _has_npm_deps "$d/package.json" && _dep_entry npm "/$(basename "$d")"
     [[ -f "$d/pyproject.toml" ]] && _dep_entry uv "/$(basename "$d")"
   done
   return 0
 }
+# package.json without dependencies (e.g. a sub-package resolving from the parent node_modules)
+# has nothing for Dependabot to track and would only produce a failing job.
+_has_npm_deps() { [[ -f "$1" ]] && grep -qE '"(dev)?[dD]ependencies"' "$1"; }
 _dep_entry() {
   # open-pull-requests-limit: 0 disables version-update PRs; security updates (needs Dependabot
   # alerts + security updates enabled in repo/org settings) still run and are grouped into one PR.
