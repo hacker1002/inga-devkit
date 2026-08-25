@@ -94,7 +94,7 @@ Checklist:
 
 - Sửa config **chỉ** trong `baseline/` của repo này → commit → mọi người `git pull` trong clone inga-devkit → `cd <repo> && inga-devkit apply` → commit `chore: sync security baseline`.
 - `inga-devkit check` (trong repo) báo drift (exit 1) — dùng trước khi release. Nhiều repo một lượt: `inga-devkit check repo-a repo-b`.
-- Mỗi quý: bump `rev` pre-commit-hooks trong `baseline/.pre-commit-config.yaml` và `GITLEAKS_VERSION` trong `bin/inga-devkit` (Dependabot không cover pre-commit rev).
+- Mỗi quý: bump `rev` pre-commit-hooks trong `baseline/.pre-commit-config.yaml` và `GITLEAKS_VERSION` ở **2 chỗ**: `bin/inga-devkit` + `baseline/workflows/secret-scan.yml` (Dependabot không cover).
 - Allowlist gitleaks: thêm path/regex mới phải kèm lý do trong comment; không allowlist theo rule id.
 - Backup: DB prod + blob storage backup ngoài server, **restore drill mỗi quý**.
 
@@ -108,4 +108,4 @@ Checklist:
 ## Ghi chú kỹ thuật
 
 - Hook gitleaks dùng `repo: local` + `language: system` gọi binary đã cài — hook upstream `gitleaks/gitleaks` build từ Go source lần đầu (nhiều phút, cần Go), không phù hợp cho team.
-- CI `secret-scan.yml` cần `fetch-depth: 0` để tính range commit mới của push/PR; không full-scan mỗi lần.
+- CI `secret-scan.yml` chạy **binary gitleaks trực tiếp** (MIT) — không dùng `gitleaks/gitleaks-action` vì action đó đòi license trả phí cho repo thuộc organization. Cần `fetch-depth: 0` để scan range `base..head` của push/PR; branch mới / thiếu base → full history.
