@@ -25,6 +25,8 @@ regexes = [
   '''your-[a-z0-9-]+''',
   # Local dev X-API-Key used in README/CLAUDE.md curl examples (API_KEYS default in .env.example)
   '''demo-key-[0-9]+''',
+  # Python kwarg assigned from an attribute (e.g. `allow_at=principal.kind`) — identifier, not a literal
+  '''=[a-z_]+\.[a-z_]+[,)]''',
   # Source code that mentions PEM markers when parsing keys (not an actual key)
   '''BEGIN PRIVATE\sKEY-----/''',
 ]
