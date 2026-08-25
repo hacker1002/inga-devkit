@@ -1,0 +1,30 @@
+# Team gitleaks config — source of truth: inga-devkit/baseline/.gitleaks.toml
+# Synced verbatim into every repo by `inga-devkit apply`. Edit there, not here.
+title = "inga team baseline"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Non-secret fixtures and lockfiles"
+paths = [
+  # Live test scripts + fixtures: demo X-API-Key, throwaway passwords, local-Supabase HS256 JWTs (iss 127.0.0.1)
+  '''test-scripts/.*''',
+  # Unit tests: fake HS256 secrets, bogus tokens — never real credentials
+  '''(^|/)tests/.*''',
+  # Placeholder-only env contracts
+  '''\.env\.example$''',
+  # Lockfiles carry integrity hashes that look like secrets
+  '''uv\.lock$''',
+  '''package-lock\.json$''',
+  '''pnpm-lock\.yaml$''',
+]
+regexes = [
+  # Placeholder values used in .env.example and docs
+  '''change-me-[a-z0-9-]+''',
+  '''your-[a-z0-9-]+''',
+  # Local dev X-API-Key used in README/CLAUDE.md curl examples (API_KEYS default in .env.example)
+  '''demo-key-[0-9]+''',
+  # Source code that mentions PEM markers when parsing keys (not an actual key)
+  '''BEGIN PRIVATE\sKEY-----/''',
+]

@@ -1,0 +1,20 @@
+# Team pre-commit hooks — source of truth: inga-devkit/baseline/.pre-commit-config.yaml
+# Synced verbatim into every repo. Local hooks stay fast (<5s); tests/lint run in CI only.
+# Setup: `inga-devkit tools` then `inga-devkit apply <repo>`.
+repos:
+  - repo: local
+    hooks:
+      # Uses the gitleaks binary installed by `inga-devkit tools` (brew or ~/.local/bin) instead of the
+      # upstream pre-commit hook, which compiles gitleaks from Go source on first run (slow, needs Go).
+      - id: gitleaks
+        name: gitleaks (staged diff)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml
+        language: system
+        pass_filenames: false
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]   # pipeline outputs (spreads, sheets, 2K renders) belong in object storage
+      - id: check-merge-conflict

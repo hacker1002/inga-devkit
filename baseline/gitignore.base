@@ -1,0 +1,23 @@
+# Team baseline .gitignore — append to a NEW repo's .gitignore (Runbook B). Existing repos keep their own.
+# env
+.env
+.env.*
+!.env.example
+# deps / build
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+# tooling
+.DS_Store
+*.tsbuildinfo
+coverage/
+# secrets-shaped files
+*.pem
+*.key
+# pipeline outputs — keep in object storage, never in git
+out/
+renders/
+exports/
