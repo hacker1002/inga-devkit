@@ -2,9 +2,11 @@
 # inga-devkit — team security baseline for any git repo.
 #
 #   inga-devkit tools                 install gitleaks + pre-commit on this machine (no sudo needed)
-#   inga-devkit apply <repo-dir>...   copy baseline files + generate dependabot.yml into repo(s), install pre-commit hook
-#   inga-devkit check <repo-dir>...   exit 1 if any repo drifts from the bundled baseline (no writes)
-#   inga-devkit scan  <repo-dir>...   one-time full-history gitleaks scan (run once per repo)
+#   inga-devkit apply [repo-dir...]   copy baseline files + generate dependabot.yml, install pre-commit hook (default: .)
+#   inga-devkit check [repo-dir...]   exit 1 if repo drifts from the bundled baseline, no writes (default: .)
+#   inga-devkit scan  [repo-dir...]   one-time full-history gitleaks scan, run once per repo (default: .)
+#
+# Typical use: cd <repo> && inga-devkit apply && inga-devkit scan
 #
 # Baseline files live in ../baseline relative to this script. Edit them there, bump, re-apply.
 set -euo pipefail
@@ -88,6 +90,7 @@ EOT
 # _sync <repo> <write:0|1> -> prints per-file status, returns 1 on drift
 _sync() {
   local dir="$1" write="$2" drift=0 pair src dst status
+  dir="$(cd "$dir" && pwd)"   # resolve "." so status lines show the real repo name
   git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "$dir is not a git repo"
   for pair in "${PAIRS[@]}"; do
     src="$BASE/${pair%%:*}"; dst="$dir/${pair##*:}"
@@ -110,10 +113,11 @@ _sync() {
 }
 
 cmd_apply() {
-  [[ $# -gt 0 ]] || die "usage: inga-devkit apply <repo-dir>..."
+  [[ $# -gt 0 ]] || set -- .
   need pre-commit && need gitleaks || cmd_tools
   local dir
   for dir in "$@"; do
+    dir="$(cd "$dir" && pwd)"
     _sync "$dir" 1 || true
     (cd "$dir" && pre-commit install >/dev/null) && echo "hook    $(basename "$dir") (pre-commit installed)"
     if [[ -f "$dir/.env.example" && ! -f "$dir/.env" ]]; then
@@ -124,7 +128,7 @@ cmd_apply() {
 }
 
 cmd_check() {
-  [[ $# -gt 0 ]] || die "usage: inga-devkit check <repo-dir>..."
+  [[ $# -gt 0 ]] || set -- .
   local dir rc=0
   for dir in "$@"; do _sync "$dir" 0 || rc=1; done
   [[ $rc -eq 0 ]] || echo "DRIFT detected - run 'inga-devkit apply' to sync"
@@ -132,10 +136,11 @@ cmd_check() {
 }
 
 cmd_scan() {
-  [[ $# -gt 0 ]] || die "usage: inga-devkit scan <repo-dir>..."
+  [[ $# -gt 0 ]] || set -- .
   need gitleaks || cmd_tools
   local dir rc=0
   for dir in "$@"; do
+    dir="$(cd "$dir" && pwd)"
     echo "== $(basename "$dir")"
     (cd "$dir" && gitleaks git --config "$BASE/.gitleaks.toml" --redact --no-banner) || rc=1
   done

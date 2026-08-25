@@ -9,7 +9,7 @@ baseline/
   .pre-commit-config.yaml        hook local: gitleaks (staged) + private-key + large-file + merge-conflict
   workflows/secret-scan.yml      GitHub Actions: gitleaks trên commit mới + guard .env.example chỉ chứa placeholder
   gitignore.base                 mẫu .gitignore cho repo mới
-bin/inga-devkit                  tools | apply | check | scan
+bin/inga-devkit                  tools | apply | check | scan   (chạy từ trong repo; mặc định thư mục hiện tại)
                                  apply còn SINH .github/dependabot.yml theo manifest có trong repo (uv / npm / github-actions)
 ```
 
@@ -35,7 +35,7 @@ Yêu cầu: `git`, `curl`, và một trong `uv` / `pipx` / `brew` (để cài pr
 
 | Tầng | Chạy khi | Phạm vi | Vai trò |
 |---|---|---|---|
-| `inga-devkit scan` (gitleaks full-history) | **1 lần** khi bật baseline hoặc thêm repo mới | toàn bộ history | dọn nợ quá khứ |
+| `inga-devkit scan` trong repo (gitleaks full-history) | **1 lần** khi bật baseline hoặc thêm repo mới | toàn bộ history | dọn nợ quá khứ |
 | pre-commit hook | mỗi `git commit` | chỉ staged diff, <1s | chống lỡ tay |
 | CI `Secret Scan` | mỗi push / PR | chỉ commit mới trong push + `.env.example` guard | **lớp có thẩm quyền** — chạy kể cả khi dev bỏ hook |
 
@@ -47,23 +47,25 @@ Bỏ qua hook (`SKIP=check-added-large-files git commit …`) chỉ được ph�
 
 ```bash
 # cài devkit (mục "Cài đặt" ở trên), rồi với mỗi repo được giao:
-git clone git@github.com:<org>/<repo>.git && inga-devkit apply <repo>
+git clone git@github.com:<org>/<repo>.git
+cd <repo>
+inga-devkit apply ./      # hoặc `inga-devkit apply` (mặc định thư mục hiện tại)
 ```
 
 `apply` là idempotent: ghi/cập nhật 3 file baseline + sinh `.github/dependabot.yml` (**chỉ security updates**, gộp 1 PR; version updates tắt), `pre-commit install`, tạo `.env` từ `.env.example` nếu chưa có. Thêm `package.json`/`pyproject.toml` mới (kể cả thư mục con cấp 1) → chạy lại `apply`. Repo đã có baseline → chỉ cài hook.
 
 Checklist:
-- [ ] `inga-devkit apply` in `hook <repo>` cho mọi repo mình làm.
+- [ ] `inga-devkit apply` in `hook <repo> (pre-commit installed)` ở mọi repo mình làm.
 - [ ] Xin **key dev** từ owner qua kênh riêng (DM 1:1 — không chat nhóm, không email thường). Điền vào `.env`. Xem §5.
-- [ ] `cd <repo> && pre-commit run --all-files` → xanh.
+- [ ] `pre-commit run --all-files` (trong repo) → xanh.
 - [ ] Đọc `README.md` (+ `CLAUDE.md` nếu có) của repo mình làm.
 
 ## 4. Runbook B — Repo mới
 
 1. Tạo repo **private** trong org.
 2. Commit đầu tiên — **trước** khi có code: `.gitignore` (bắt đầu từ `baseline/gitignore.base`), `.env.example`, `README.md`.
-3. `inga-devkit apply <repo>` → commit `.gitleaks.toml`, `.pre-commit-config.yaml`, `.github/workflows/secret-scan.yml`.
-4. `inga-devkit scan <repo>` → phải sạch.
+3. `cd <repo> && inga-devkit apply` → commit `.gitleaks.toml`, `.pre-commit-config.yaml`, `.github/workflows/secret-scan.yml`, `.github/dependabot.yml`.
+4. `inga-devkit scan` (trong repo) → phải sạch.
 5. GitHub UI (org owner): ruleset `main` — require PR, require status check `Secret Scan` (+ `ci` nếu có), block force-push. **Bật Dependabot alerts + security updates** (Settings → Code security) — `dependabot.yml` chỉ gộp PR, không tự bật cảnh báo.
 6. Thêm CI test/build (`ci.yml`) theo mẫu repo cùng stack (Python: `uv sync --frozen` + `pytest`; Node: `npm ci` + typecheck + lint + test + build).
 7. Nếu deploy: secret prod đặt trên server (file env ngoài git), script deploy cảnh báo biến có trong `.env.example` nhưng thiếu trên server.
@@ -90,8 +92,8 @@ Checklist:
 
 ## 7. Bảo trì baseline
 
-- Sửa config **chỉ** trong `baseline/` của repo này → commit → mọi người `git pull` trong clone inga-devkit → `inga-devkit apply <repo>` → commit `chore: sync security baseline` trong repo dự án.
-- `inga-devkit check <repo>...` báo repo drift (exit 1) — dùng trước khi release.
+- Sửa config **chỉ** trong `baseline/` của repo này → commit → mọi người `git pull` trong clone inga-devkit → `cd <repo> && inga-devkit apply` → commit `chore: sync security baseline`.
+- `inga-devkit check` (trong repo) báo drift (exit 1) — dùng trước khi release. Nhiều repo một lượt: `inga-devkit check repo-a repo-b`.
 - Mỗi quý: bump `rev` pre-commit-hooks trong `baseline/.pre-commit-config.yaml` và `GITLEAKS_VERSION` trong `bin/inga-devkit` (Dependabot không cover pre-commit rev).
 - Allowlist gitleaks: thêm path/regex mới phải kèm lý do trong comment; không allowlist theo rule id.
 - Backup: DB prod + blob storage backup ngoài server, **restore drill mỗi quý**.
